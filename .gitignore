@@ -1,0 +1,10 @@
+.env
+__pycache__/
+*.pyc
+faiss_index/
+.venv/
+venv/
+
+# Personal source documents: keep the folder, not the files, out of git
+data/*
+!data/.gitkeep
