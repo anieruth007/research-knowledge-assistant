@@ -111,6 +111,10 @@ Ask a question in the chat box. Each answer is followed by an expandable
 **Sources** panel showing which document(s) and chunk(s) it was grounded in.
 Use the sidebar to restrict retrieval to a single document.
 
+A **Dashboard** page is available from the sidebar page nav (`src/pages/1_Dashboard.py`):
+corpus composition (documents, chunk counts per document), and a live run of the
+retrieval evaluation below with a hit-rate@k metric and per-question results table.
+
 You can also query from the command line:
 
 ```bash
@@ -157,9 +161,11 @@ Actual output on this corpus (3 documents, 249 chunks, 10 questions):
 research_rag_assistant/
 ├── data/                    # source PDFs/DOCX (not committed)
 ├── src/
-│   ├── ingest.py            # load → chunk → embed → build FAISS index
-│   ├── rag_chain.py         # retriever + Gemini RetrievalQA chain
-│   └── app.py                # Streamlit chat UI with citations
+│   ├── ingest.py            # load → chunk → embed → build FAISS index + manifest
+│   ├── rag_chain.py         # retriever + Gemini LCEL retrieval chain
+│   ├── app.py                # Streamlit chat UI with citations
+│   └── pages/
+│       └── 1_Dashboard.py    # corpus stats + live retrieval evaluation
 ├── tests/
 │   └── evaluate_retrieval.py # hit-rate@k retrieval evaluation
 ├── requirements.txt

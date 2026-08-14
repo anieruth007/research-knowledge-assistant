@@ -6,6 +6,9 @@ Run:
 Re-run any time files in data/ change — the index is rebuilt from scratch.
 """
 
+import json
+from collections import Counter
+from datetime import datetime, timezone
 from pathlib import Path
 
 from langchain_core.documents import Document
@@ -87,6 +90,35 @@ def build_index(chunks: list[Document]) -> None:
     vectorstore.save_local(str(INDEX_DIR))
 
 
+def write_manifest(documents: list[Document], chunks: list[Document]) -> None:
+    """Persist corpus stats alongside the index for the dashboard to read,
+    so it doesn't need to reach into FAISS/docstore internals."""
+    chars_by_source = {
+        doc.metadata["source_filename"]: len(doc.page_content) for doc in documents
+    }
+    chunks_by_source = Counter(chunk.metadata["source_filename"] for chunk in chunks)
+
+    manifest = {
+        "built_at": datetime.now(timezone.utc).isoformat(),
+        "embedding_model": EMBEDDING_MODEL,
+        "chunk_size": CHUNK_SIZE,
+        "chunk_overlap": CHUNK_OVERLAP,
+        "total_documents": len(documents),
+        "total_chunks": len(chunks),
+        "documents": [
+            {
+                "filename": filename,
+                "characters": chars_by_source[filename],
+                "chunks": chunks_by_source[filename],
+            }
+            for filename in sorted(chars_by_source)
+        ],
+    }
+    (INDEX_DIR / "corpus_manifest.json").write_text(
+        json.dumps(manifest, indent=2), encoding="utf-8"
+    )
+
+
 def main() -> None:
     if not DATA_DIR.exists() or not any(DATA_DIR.iterdir()):
         raise SystemExit(f"No files found in {DATA_DIR}. Add PDFs/DOCX and re-run.")
@@ -103,6 +135,7 @@ def main() -> None:
 
     print(f"\nEmbedding with {EMBEDDING_MODEL} and building FAISS index...")
     build_index(chunks)
+    write_manifest(documents, chunks)
     print(f"\nIndex saved to {INDEX_DIR}")
 
 
